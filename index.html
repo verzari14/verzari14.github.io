@@ -666,6 +666,23 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 }
 
 /* =========================================================
+   DOCUMENT PREVIEW (resume / portfolio PDF)
+   ========================================================= */
+.doc-modal {
+  width: min(980px, 100% - 32px); height: min(92vh, 1100px); max-width: none; max-height: none;
+  padding: 0; border: 3px solid var(--text); border-radius: 22px; overflow: hidden;
+  background: var(--surface); color: var(--text); box-shadow: 10px 10px 0 var(--accent);
+}
+.doc-modal[open] { display: flex; flex-direction: column; }
+.doc-modal::backdrop { background: rgba(10, 8, 12, .6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.doc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 22px; border-bottom: 2px solid var(--line); }
+.doc-head h2 { font-size: 1.4rem; letter-spacing: -.01em; }
+.doc-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+.doc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.doc-frame { flex: 1; background: #525659; }
+.doc-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* =========================================================
    PDF / PRINT VERSION
    (used by make-pdf.bat, or Ctrl+P > Save as PDF)
    ========================================================= */
@@ -690,7 +707,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
   /* Hide the parts that only make sense on screen */
   .skip-link, .progress, .site-header, .marquee-wrap, #video, .form-card, .hero-actions,
   .tabs, .explorer, #expand-all, .tl-chev, .email-actions, .copy-status, .screen-only,
-  .site-footer .btn, .hero::before { display: none !important; }
+  .site-footer .btn, .hero::before, .doc-modal { display: none !important; }
   .js .reveal { opacity: 1 !important; transform: none !important; }
 
   /* Hero */
@@ -825,17 +842,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
       <p class="headline">I keep remote teams on track, and I use <mark>AI to get the routine work done faster.</mark></p>
       <p class="intro">I'm a remote operations team lead based in the Philippines. I grew from customer support and cold calling into leading a team of remote operators: coaching, reporting, KPI tracking, and SOPs. Now I'm looking for part-time remote work in operations, virtual assistance, and AI-assisted admin.</p>
       <div class="hero-actions">
-        <!-- EDIT ME: put your resume in the same folder and name it exactly resume.pdf -->
-        <a class="btn btn-primary" href="resume.pdf" download="Verzari-Navarra-Resume.pdf">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
-          Download Resume
+        <!-- RESUME: keep your resume in the same folder, named exactly resume.pdf.
+             On a computer this opens a preview with a Download button; on a phone it opens the PDF in a new tab. -->
+        <a class="btn btn-primary" href="resume.pdf" target="_blank" rel="noopener" data-doc data-doc-title="Resume" data-doc-name="Verzari-Navarra-Resume.pdf">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          View Resume
         </a>
         <a class="btn btn-ghost" href="#contact">
           Contact Me
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </a>
         <!-- PDF version of this whole page. Rebuild it any time by double-clicking make-pdf.bat -->
-        <a class="btn btn-ghost" href="Verzari-Navarra-Portfolio.pdf" download>
+        <a class="btn btn-ghost" href="Verzari-Navarra-Portfolio.pdf" target="_blank" rel="noopener" data-doc data-doc-title="Portfolio PDF" data-doc-name="Verzari-Navarra-Portfolio.pdf">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6m0 0-3-3m3 3 3-3"/></svg>
           Portfolio PDF
         </a>
@@ -1333,6 +1351,27 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
   </div>
 </footer>
 
+<!-- Document preview window (opens when someone clicks View Resume / Portfolio PDF on a computer) -->
+<dialog class="doc-modal" id="doc-modal" aria-labelledby="doc-title">
+  <div class="doc-head">
+    <div>
+      <h2 id="doc-title">Resume</h2>
+      <p>Preview it here, then download if you'd like a copy.</p>
+    </div>
+    <div class="doc-actions">
+      <a class="btn btn-primary btn-small" id="doc-download" href="resume.pdf" download>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+        Download
+      </a>
+      <a class="btn btn-ghost btn-small" id="doc-open" href="resume.pdf" target="_blank" rel="noopener">Open in new tab</a>
+      <button class="icon-btn" type="button" id="doc-close" aria-label="Close preview">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="doc-frame"><iframe id="doc-iframe" title="Document preview" src="about:blank"></iframe></div>
+</dialog>
+
 <script>
 (function () {
   'use strict';
@@ -1677,6 +1716,30 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
       })
       .then(function () { submitBtn.disabled = false; });
   });
+
+  /* ---------- View first, then download (resume / portfolio PDF) ---------- */
+  var docModal = $('#doc-modal');
+  var docFrame = $('#doc-iframe');
+  var docDownload = $('#doc-download');
+  var docOpen = $('#doc-open');
+  /* Phones and tablets can't show PDFs inside a page well, so there the link simply opens the PDF in a new tab. */
+  var canPreview = window.matchMedia('(min-width: 760px) and (pointer: fine)');
+  $$('[data-doc]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      if (typeof docModal.showModal !== 'function' || !canPreview.matches) return;
+      e.preventDefault();
+      var src = link.getAttribute('href');
+      $('#doc-title').textContent = link.getAttribute('data-doc-title');
+      docDownload.href = src;
+      docDownload.setAttribute('download', link.getAttribute('data-doc-name'));
+      docOpen.href = src;
+      docFrame.src = src;
+      docModal.showModal();
+    });
+  });
+  $('#doc-close').addEventListener('click', function () { docModal.close(); });
+  docModal.addEventListener('click', function (e) { if (e.target === docModal) docModal.close(); });
+  docModal.addEventListener('close', function () { docFrame.src = 'about:blank'; });
 
   /* ---------- Footer year ---------- */
   $('#year').textContent = new Date().getFullYear();
